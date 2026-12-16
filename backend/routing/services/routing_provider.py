@@ -3,6 +3,7 @@ import math
 from typing import Any
 import requests
 from django.conf import settings
+from django.core.cache import cache
 
 logger = logging.getLogger(__name__)
 
@@ -66,9 +67,17 @@ def fetch_routes(
     dest_lon: float,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """
-    Fetch up to 3 genuine alternative routes from OSRM.
+    Fetch up to 3 genuine alternative routes from OSRM (cached for 15 minutes).
     Returns (routes, warnings).
     """
+    cache_key = (
+        f"osrm:{round(origin_lat, 4)}:{round(origin_lon, 4)}:"
+        f"{round(dest_lat, 4)}:{round(dest_lon, 4)}"
+    )
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     timeout = getattr(settings, "ROUTING_TIMEOUT_SECONDS", 15.0)
     coords = f"{origin_lon},{origin_lat};{dest_lon},{dest_lat}"
     url = f"{OSRM_BASE_URL}/{coords}"
@@ -149,4 +158,5 @@ def fetch_routes(
             }
         )
 
+    cache.set(cache_key, (formatted, warnings), timeout=900)
     return formatted, warnings

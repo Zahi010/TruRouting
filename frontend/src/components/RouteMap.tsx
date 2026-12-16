@@ -22,6 +22,60 @@ interface RouteMapProps {
   onToggleHeatmap: () => void;
 }
 
+function buildSelectedRiskSegments(route: AnalyzedRoute) {
+  const coords = route.geometry.coordinates;
+  const cps = route.checkpoints;
+  if (!coords || coords.length < 2 || cps.length < 2) {
+    return [
+      {
+        type: "Feature" as const,
+        properties: { color: RISK_COLORS[route.summary.max_risk] || "#38bdf8" },
+        geometry: route.geometry,
+      },
+    ];
+  }
+
+  // Map each checkpoint to its nearest coordinate index along the route
+  const cpIndices: number[] = [];
+  let searchStart = 0;
+  for (const cp of cps) {
+    let bestIdx = searchStart;
+    let bestDist = Infinity;
+    for (let i = searchStart; i < coords.length; i++) {
+      const dx = coords[i][0] - cp.lon;
+      const dy = coords[i][1] - cp.lat;
+      const d = dx * dx + dy * dy;
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = i;
+      }
+    }
+    cpIndices.push(bestIdx);
+    searchStart = bestIdx;
+  }
+
+  const SCORE_TO_RISK = ["Low", "Moderate", "High", "Severe", "No Travel"] as const;
+  const features = [];
+  for (let i = 0; i < cps.length - 1; i++) {
+    const startIdx = cpIndices[i];
+    const endIdx = Math.max(startIdx + 1, cpIndices[i + 1]);
+    const slice = coords.slice(startIdx, endIdx + 1);
+    if (slice.length < 2) continue;
+
+    const s1 = cps[i].risk_score;
+    const s2 = cps[i + 1].risk_score;
+    const segRisk =
+      s1 === null || s2 === null ? "Unknown" : SCORE_TO_RISK[Math.max(s1, s2)];
+
+    features.push({
+      type: "Feature" as const,
+      properties: { color: RISK_COLORS[segRisk] },
+      geometry: { type: "LineString" as const, coordinates: slice },
+    });
+  }
+  return features;
+}
+
 function buildPopupHtml(cp: Checkpoint): string {
   const color = RISK_COLORS[cp.overall_risk];
   const weatherBlock = cp.forecast_available
@@ -151,7 +205,7 @@ export function RouteMap({
       layerIds.forEach((id) => {
         if (map.getLayer(id)) map.removeLayer(id);
       });
-      ["corridor-heatmap", "routes-source", "checkpoints-source"].forEach((id) => {
+      ["corridor-heatmap", "routes-source", "selected-segments-source", "checkpoints-source"].forEach((id) => {
         if (map.getSource(id)) map.removeSource(id);
       });
 
@@ -186,14 +240,21 @@ export function RouteMap({
         },
       });
 
+      const activeRoute = routes.find((r) => r.id === selectedRouteId) || routes[0];
+      const segFeatures = buildSelectedRiskSegments(activeRoute);
+
+      map.addSource("selected-segments-source", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: segFeatures },
+      });
+
       map.addLayer({
         id: "routes-selected-casing",
         type: "line",
-        source: "routes-source",
-        filter: ["==", ["get", "isSelected"], true],
+        source: "selected-segments-source",
         paint: {
-          "line-color": "#0f172a",
-          "line-width": 7,
+          "line-color": "#07111F",
+          "line-width": 7.5,
           "line-opacity": 0.9,
         },
       });
@@ -201,16 +262,13 @@ export function RouteMap({
       map.addLayer({
         id: "routes-selected",
         type: "line",
-        source: "routes-source",
-        filter: ["==", ["get", "isSelected"], true],
+        source: "selected-segments-source",
         paint: {
           "line-color": ["get", "color"],
           "line-width": 4.5,
           "line-opacity": 0.95,
         },
       });
-
-      const activeRoute = routes.find((r) => r.id === selectedRouteId) || routes[0];
       const cpFeatures = activeRoute.checkpoints.map((cp) => ({
         type: "Feature" as const,
         properties: {

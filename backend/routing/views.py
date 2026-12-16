@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from routing.serializers import RouteAnalyzeRequestSerializer
 from routing.services.aggregation import aggregate_route_risk
 from routing.services.checkpoints import generate_checkpoints
-from routing.services.corridor import build_corridor_heatmap
+from routing.services.corridor import build_corridor_heatmap, sample_corridor_points
 from routing.services.geocoding import GeocodingError, search_places
 from routing.services.recommendation import recommend_route
 from routing.services.risk_engine import evaluate_checkpoint_risk
@@ -88,8 +88,9 @@ def analyze_routes_view(request):
         for cp in cps:
             all_coords.append((cp["lat"], cp["lon"]))
 
-    # Batch fetch weather for all checkpoints
-    forecasts = fetch_hourly_forecasts(all_coords)
+    # Combine checkpoint and corridor coordinates into one deduplicated parallel fetch
+    corridor_points = sample_corridor_points(raw_routes)
+    forecasts = fetch_hourly_forecasts(all_coords + corridor_points)
 
     analyzed_routes: list[dict[str, Any]] = []
     for r in raw_routes:
@@ -162,6 +163,8 @@ def analyze_routes_view(request):
         reference_utc=departure_utc,
         load_weight_lbs=load_weight,
         hours=48,
+        prefetched_forecasts=forecasts,
+        sample_points=corridor_points,
     )
 
     return Response(

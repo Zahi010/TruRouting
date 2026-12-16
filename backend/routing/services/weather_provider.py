@@ -1,9 +1,22 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import logging
+import threading
 from typing import Any
 import requests
 from django.conf import settings
 from django.core.cache import cache
+
+_THREAD_LOCAL = threading.local()
+
+
+def _get_session() -> requests.Session:
+    """Return a thread-local requests.Session for safe connection pooling."""
+    session = getattr(_THREAD_LOCAL, "session", None)
+    if session is None:
+        session = requests.Session()
+        _THREAD_LOCAL.session = session
+    return session
 
 logger = logging.getLogger(__name__)
 
@@ -69,14 +82,16 @@ def fetch_hourly_forecasts(coords: list[tuple[float, float]]) -> dict[str, dict[
             missing_keys.append(key)
 
     timeout = getattr(settings, "WEATHER_TIMEOUT_SECONDS", 15.0)
+    batches = [
+        missing_keys[i : i + BATCH_SIZE] for i in range(0, len(missing_keys), BATCH_SIZE)
+    ]
 
-    for i in range(0, len(missing_keys), BATCH_SIZE):
-        batch_keys = missing_keys[i : i + BATCH_SIZE]
+    def _fetch_batch(batch_keys: list[str]) -> dict[str, dict[str, Any]]:
         lats = ",".join(str(unique_coords[k][0]) for k in batch_keys)
         lons = ",".join(str(unique_coords[k][1]) for k in batch_keys)
-
+        batch_out: dict[str, dict[str, Any]] = {}
         try:
-            resp = requests.get(
+            resp = _get_session().get(
                 OPEN_METEO_URL,
                 params={
                     "latitude": lats,
@@ -95,12 +110,20 @@ def fetch_hourly_forecasts(coords: list[tuple[float, float]]) -> dict[str, dict[
             items = payload if isinstance(payload, list) else [payload]
             for key, item in zip(batch_keys, items):
                 hourly = item.get("hourly", {})
-                results[key] = hourly
+                batch_out[key] = hourly
                 cache.set(f"weather:{key}", hourly, timeout=900)
         except Exception as exc:
             logger.error("Open-Meteo batch request failed: %s", exc)
             for key in batch_keys:
-                results[key] = {}
+                batch_out[key] = {}
+        return batch_out
+
+    if len(batches) == 1:
+        results.update(_fetch_batch(batches[0]))
+    elif len(batches) > 1:
+        with ThreadPoolExecutor(max_workers=min(4, len(batches))) as pool:
+            for batch_res in pool.map(_fetch_batch, batches):
+                results.update(batch_res)
 
     return results
 

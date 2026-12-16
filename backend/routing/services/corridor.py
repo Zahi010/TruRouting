@@ -5,24 +5,8 @@ from routing.services.risk_engine import evaluate_checkpoint_risk
 from routing.services.weather_provider import _coord_key, extract_weather_at_time, fetch_hourly_forecasts
 
 
-def build_corridor_heatmap(
-    routes: list[dict[str, Any]],
-    reference_utc: datetime,
-    load_weight_lbs: float,
-    hours: int = 48,
-) -> dict[str, Any]:
-    """
-    Sample spatial points along the route corridors and return 0..48h hourly
-    weather intensity/risk data for the interactive forecast slider.
-    """
-    if reference_utc.tzinfo is None:
-        reference_utc = reference_utc.replace(tzinfo=timezone.utc)
-    else:
-        reference_utc = reference_utc.astimezone(timezone.utc)
-
-    # Round reference time to top of the hour
-    ref_hour = reference_utc.replace(minute=0, second=0, microsecond=0)
-
+def sample_corridor_points(routes: list[dict[str, Any]]) -> list[tuple[float, float]]:
+    """Sample spatial points along the route corridors (capped at 55 points)."""
     sample_points: list[tuple[float, float]] = []
     seen_keys: set[str] = set()
 
@@ -40,16 +24,40 @@ def build_corridor_heatmap(
                     sample_points.append((round(lat, 3), round(lon, 3)))
                 last_lat, last_lon = lat, lon
 
-        # Always include destination
         end_lon, end_lat = coords[-1][0], coords[-1][1]
         end_key = _coord_key(end_lat, end_lon)
         if end_key not in seen_keys:
             seen_keys.add(end_key)
             sample_points.append((round(end_lat, 3), round(end_lon, 3)))
 
-    # Cap sample points to keep payload fast
-    sample_points = sample_points[:55]
-    forecasts = fetch_hourly_forecasts(sample_points) if sample_points else {}
+    return sample_points[:55]
+
+
+def build_corridor_heatmap(
+    routes: list[dict[str, Any]],
+    reference_utc: datetime,
+    load_weight_lbs: float,
+    hours: int = 48,
+    prefetched_forecasts: dict[str, dict[str, Any]] | None = None,
+    sample_points: list[tuple[float, float]] | None = None,
+) -> dict[str, Any]:
+    """
+    Sample spatial points along the route corridors and return 0..48h hourly
+    weather intensity/risk data for the interactive forecast slider.
+    """
+    if reference_utc.tzinfo is None:
+        reference_utc = reference_utc.replace(tzinfo=timezone.utc)
+    else:
+        reference_utc = reference_utc.astimezone(timezone.utc)
+
+    ref_hour = reference_utc.replace(minute=0, second=0, microsecond=0)
+    if sample_points is None:
+        sample_points = sample_corridor_points(routes)
+
+    if prefetched_forecasts is not None:
+        forecasts = prefetched_forecasts
+    else:
+        forecasts = fetch_hourly_forecasts(sample_points) if sample_points else {}
 
     timestamps = [
         (ref_hour + timedelta(hours=h)).isoformat().replace("+00:00", "Z")

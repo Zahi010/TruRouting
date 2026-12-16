@@ -61,16 +61,25 @@ def recommend_route(routes: list[dict[str, Any]]) -> dict[str, Any]:
     else:
         fastest = min(routes, key=lambda r: r["duration_seconds"])
         if fastest["id"] != winner["id"]:
-            reason = (
-                f"{winner['id']} is recommended because it avoids No Travel conditions and "
-                f"minimizes severe ({w_sum['severe_miles']} mi) and high-risk ({w_sum['high_miles']} mi) "
-                f"exposure (avg risk {w_sum['average_risk']:.2f}), despite requiring additional travel time "
-                f"compared to {fastest['id']}.{coverage_note}"
-            )
+            extra_mins = round((winner["duration_seconds"] - fastest["duration_seconds"]) / 60)
+            if w_sum["severe_miles"] == 0 and w_sum["high_miles"] == 0:
+                reason = (
+                    f"{winner['id']} is recommended because all eligible routes have zero Severe and "
+                    f"High-risk miles, and {winner['id']} has the lowest average risk "
+                    f"({w_sum['average_risk']:.2f}). It requires {extra_mins} min additional travel "
+                    f"time compared with {fastest['id']}.{coverage_note}"
+                )
+            else:
+                reason = (
+                    f"{winner['id']} is recommended because it avoids No Travel conditions and "
+                    f"minimizes Severe ({w_sum['severe_miles']} mi) and High-risk ({w_sum['high_miles']} mi) "
+                    f"exposure (avg risk {w_sum['average_risk']:.2f}), requiring {extra_mins} min "
+                    f"additional travel time compared with {fastest['id']}.{coverage_note}"
+                )
         else:
             reason = (
-                f"{winner['id']} is recommended because it has the lowest severe ({w_sum['severe_miles']} mi) "
-                f"and high-risk ({w_sum['high_miles']} mi) exposure with an average risk of "
+                f"{winner['id']} is recommended because it has the lowest Severe ({w_sum['severe_miles']} mi) "
+                f"and High-risk ({w_sum['high_miles']} mi) exposure with an average risk of "
                 f"{w_sum['average_risk']:.2f}, and is also the fastest eligible option.{coverage_note}"
             )
 

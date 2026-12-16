@@ -44,7 +44,7 @@ function buildPopupHtml(cp: Checkpoint): string {
         </span>
       </div>
       <div style="font-size:11px;color:#94a3b8;margin-top:2px;">
-        ETA: ${formatLocalTime(cp.eta_utc)}
+        ETA: ${formatLocalTime(cp.eta_utc)} (${Intl.DateTimeFormat().resolvedOptions().timeZone})
       </div>
       ${weatherBlock}
       <div style="margin-top:6px;font-size:11px;color:#cbd5e1;line-height:1.35;">
@@ -394,9 +394,9 @@ export function RouteMap({
           },
           paint: {
             "heatmap-weight": ["get", "weight"],
-            "heatmap-intensity": 1.35,
-            "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 3, 32, 8, 56],
-            "heatmap-opacity": 0.72,
+            "heatmap-intensity": 1.45,
+            "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 3, 42, 8, 72],
+            "heatmap-opacity": 0.76,
             "heatmap-color": colorRamp,
           },
         },

@@ -33,7 +33,7 @@ def build_corridor_heatmap(
         last_lat, last_lon = coords[0][1], coords[0][0]
         for pt in coords:
             lon, lat = pt[0], pt[1]
-            if len(sample_points) == 0 or haversine_miles(last_lat, last_lon, lat, lon) >= 35.0:
+            if len(sample_points) == 0 or haversine_miles(last_lat, last_lon, lat, lon) >= 22.0:
                 key = _coord_key(lat, lon)
                 if key not in seen_keys:
                     seen_keys.add(key)
@@ -48,7 +48,7 @@ def build_corridor_heatmap(
             sample_points.append((round(end_lat, 3), round(end_lon, 3)))
 
     # Cap sample points to keep payload fast
-    sample_points = sample_points[:40]
+    sample_points = sample_points[:55]
     forecasts = fetch_hourly_forecasts(sample_points) if sample_points else {}
 
     timestamps = [

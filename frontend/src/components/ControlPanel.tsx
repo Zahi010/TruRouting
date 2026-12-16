@@ -135,18 +135,20 @@ export function ControlPanel({ onAnalyze, loading, error, resetSignal }: Control
     });
   };
 
+  const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
   return (
-    <aside className="w-full lg:w-80 bg-slate-950 border-r border-slate-800 p-4 flex flex-col gap-4 overflow-y-auto shrink-0">
+    <aside className="w-full lg:w-[340px] bg-slate-950 border-r border-slate-800 p-4 flex flex-col gap-4 overflow-y-auto shrink-0">
       <div>
         <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
           Trip Parameters
         </h2>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         {/* Origin */}
         <div className="relative">
-          <label className="block text-xs font-medium text-slate-300 mb-1">Origin</label>
+          <label className="block text-sm font-medium text-slate-200 mb-1.5">Origin</label>
           <div className="relative">
             <MapPin className="w-4 h-4 text-emerald-400 absolute left-2.5 top-2.5" />
             <input
@@ -184,7 +186,7 @@ export function ControlPanel({ onAnalyze, loading, error, resetSignal }: Control
 
         {/* Destination */}
         <div className="relative">
-          <label className="block text-xs font-medium text-slate-300 mb-1">Destination</label>
+          <label className="block text-sm font-medium text-slate-200 mb-1.5">Destination</label>
           <div className="relative">
             <Navigation className="w-4 h-4 text-sky-400 absolute left-2.5 top-2.5" />
             <input
@@ -221,29 +223,27 @@ export function ControlPanel({ onAnalyze, loading, error, resetSignal }: Control
         </div>
 
         {/* Departure Date & Time */}
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
-              Departure Date
-            </label>
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-sm font-medium text-slate-200">Departure</span>
+            <span className="text-xs text-sky-400 font-medium">{localTz}</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
             <input
               type="date"
+              aria-label="Departure Date"
               value={departureDate}
               onChange={(e) => setDepartureDate(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 rounded-md px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-sky-500"
+              className="w-full bg-slate-900 border border-slate-700 rounded-md px-2.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500"
             />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
-              Departure Time
-            </label>
             <div className="relative">
-              <Clock className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
+              <Clock className="w-4 h-4 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
               <input
                 type="time"
+                aria-label="Departure Time"
                 value={departureTime}
                 onChange={(e) => setDepartureTime(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-md pl-7 pr-2 py-2 text-xs text-slate-100 focus:outline-none focus:border-sky-500"
+                className="w-full bg-slate-900 border border-slate-700 rounded-md pl-8 pr-2 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500"
               />
             </div>
           </div>
@@ -251,8 +251,8 @@ export function ControlPanel({ onAnalyze, loading, error, resetSignal }: Control
 
         {/* Load Weight */}
         <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1">
-            Load Weight (lbs)
+          <label className="block text-sm font-medium text-slate-200 mb-1.5">
+            Load Weight (lb — pounds)
           </label>
           <div className="relative">
             <Scale className="w-4 h-4 text-slate-400 absolute left-2.5 top-2.5" />
@@ -266,9 +266,11 @@ export function ControlPanel({ onAnalyze, loading, error, resetSignal }: Control
               className="w-full bg-slate-900 border border-slate-700 rounded-md pl-8 pr-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500"
             />
           </div>
-          <p className="text-[11px] text-slate-500 mt-1">
-            &gt;30,000 lb escalates 45+ mph wind; &gt;40,000 lb escalates 35+ mph wind.
-          </p>
+          <div className="mt-1.5 text-xs text-slate-400 bg-slate-900/70 border border-slate-800 rounded px-2.5 py-1.5 leading-relaxed">
+            <strong className="text-slate-300">Load Rules:</strong> &gt;30,000 lb escalates
+            45+ mph wind to <span className="text-purple-300">No Travel</span>; &gt;40,000 lb
+            escalates 35+ mph wind to <span className="text-red-400">Severe</span>.
+          </div>
         </div>
 
         {/* Sampling Interval */}

@@ -58,7 +58,7 @@ npm run dev
 
 ## Testing
 
-- **Backend (Pytest):** `cd backend && .\venv\Scripts\pytest.exe -v` (35 tests covering wind/rain/snow thresholds, load escalation boundaries, checkpoint spacing, aggregation, and recommendation priority)
+- **Backend (Pytest):** `cd backend && .\venv\Scripts\pytest.exe -v` (41 tests covering wind/rain/snow thresholds, load escalation boundaries, snowfall unit parsing, detour/U-turn fallback validation, checkpoint spacing, aggregation, and recommendation priority)
 - **Frontend (Vitest):** `cd frontend && npx vitest run` (2 tests)
 - **Frontend Build:** `cd frontend && npm run build`
 

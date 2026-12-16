@@ -1,4 +1,4 @@
-import { RotateCcw, ShieldAlert } from "lucide-react";
+import { RotateCcw, Truck } from "lucide-react";
 
 interface TopNavProps {
   forecastRefUtc?: string;
@@ -7,50 +7,56 @@ interface TopNavProps {
 
 export function TopNav({ forecastRefUtc, onReset }: TopNavProps) {
   return (
-    <header className="min-h-14 py-2 border-b border-slate-800 bg-slate-950/95 px-4 flex items-center justify-between gap-2 shrink-0">
-      <div className="flex items-center gap-3 min-w-0">
-        <div className="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
-          <ShieldAlert className="w-4 h-4" />
+    <header className="h-16 bg-[#07111F] border-b border-[#263D57]/80 px-5 flex items-center justify-between gap-4 shrink-0">
+      <div className="flex items-center gap-3.5 min-w-0">
+        <div className="w-10 h-10 rounded-xl bg-[#00A8F3]/15 border border-[#00A8F3]/40 flex items-center justify-center text-[#00A8F3] shrink-0">
+          <Truck className="w-6 h-6" />
         </div>
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h1 className="text-sm font-semibold text-slate-100 tracking-tight truncate">
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-xl md:text-2xl font-bold text-[#F1F5F9] tracking-tight truncate">
               Spotter Route Planner
             </h1>
-            <span className="hidden sm:inline-block text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700 shrink-0">
+            <span className="hidden sm:inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-[#14263B] text-[#A3B5CB] border border-[#263D57] shrink-0">
               Assessment Prototype
             </span>
           </div>
-          <p className="text-xs text-slate-400 truncate">Weather-aware truck routing &amp; risk intelligence</p>
+          <p className="text-xs text-[#A3B5CB] truncate">
+            Weather-Aware Truck Routing &amp; Risk Intelligence
+          </p>
         </div>
       </div>
 
-      <div className="flex items-center gap-4">
-        {forecastRefUtc && (
-          <div className="hidden md:flex items-center gap-2 text-xs text-slate-400 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-md">
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            <span>
-              Forecast Ref:{" "}
-              <strong className="text-slate-200 font-medium">
+      <div className="hidden md:flex items-center gap-2.5 text-xs text-[#F1F5F9] bg-[#0D1B2D] border border-[#263D57] px-4 py-2 rounded-full">
+        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0" />
+        <span>
+          {forecastRefUtc ? (
+            <>
+              Weather Data:{" "}
+              <strong className="font-semibold">
                 {new Date(forecastRefUtc).toLocaleString(undefined, {
                   month: "short",
                   day: "numeric",
                   hour: "2-digit",
                   minute: "2-digit",
                 })}
-              </strong>
-            </span>
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={onReset}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-md transition-colors cursor-pointer"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          New Trip
-        </button>
+              </strong>{" "}
+              <span className="text-[#A3B5CB]">· Open-Meteo</span>
+            </>
+          ) : (
+            <span className="text-[#A3B5CB]">Ready for live weather &amp; route analysis</span>
+          )}
+        </span>
       </div>
+
+      <button
+        type="button"
+        onClick={onReset}
+        className="inline-flex items-center gap-2 text-xs font-semibold text-[#F1F5F9] hover:text-white bg-[#14263B] hover:bg-[#1b324d] border border-[#263D57] px-4 py-2 rounded-lg transition-colors cursor-pointer shrink-0"
+      >
+        <RotateCcw className="w-3.5 h-3.5" />
+        Reset Trip
+      </button>
     </header>
   );
 }

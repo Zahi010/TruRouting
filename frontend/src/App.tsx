@@ -88,54 +88,58 @@ export function App() {
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-[#07111F] text-[#F1F5F9] overflow-hidden">
       <TopNav
         forecastRefUtc={data?.corridor_heatmap?.reference_time_utc}
         onReset={handleReset}
       />
 
-      <main className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
-        <ControlPanel
-          onAnalyze={handleAnalyze}
-          loading={loading}
-          error={error}
-          resetSignal={resetSignal}
-        />
+      <div className="flex-1 flex flex-col gap-3 p-3 min-h-0 overflow-hidden">
+        <main className="flex-1 flex flex-col lg:flex-row gap-3 min-h-0 overflow-hidden">
+          <ControlPanel
+            onAnalyze={handleAnalyze}
+            loading={loading}
+            error={error}
+            resetSignal={resetSignal}
+          />
 
-        <RouteMap
-          routes={data?.routes ?? []}
-          selectedRouteId={selectedRouteId}
-          recommendedRouteId={data?.recommendation.recommended_route_id ?? null}
-          onSelectRoute={setSelectedRouteId}
+          <RouteMap
+            routes={data?.routes ?? []}
+            selectedRouteId={selectedRouteId}
+            recommendedRouteId={data?.recommendation.recommended_route_id ?? null}
+            onSelectRoute={setSelectedRouteId}
+            corridorHeatmap={data?.corridor_heatmap ?? null}
+            forecastHour={forecastHour}
+            weatherOverlay={weatherOverlay}
+            onWeatherOverlayChange={setWeatherOverlay}
+            showHeatmap={showHeatmap}
+            onToggleHeatmap={() => setShowHeatmap((s) => !s)}
+          />
+
+          <RouteComparisonPanel
+            routes={data?.routes ?? []}
+            selectedRouteId={selectedRouteId}
+            onSelectRoute={setSelectedRouteId}
+            recommendation={data?.recommendation ?? null}
+            warnings={data?.warnings ?? []}
+          />
+        </main>
+
+        <ForecastTimeline
           corridorHeatmap={data?.corridor_heatmap ?? null}
           forecastHour={forecastHour}
+          onForecastHourChange={(h) => {
+            setIsPlaying(false);
+            setForecastHour(h);
+          }}
+          isPlaying={isPlaying}
+          onTogglePlay={() => setIsPlaying((p) => !p)}
           weatherOverlay={weatherOverlay}
+          onWeatherOverlayChange={setWeatherOverlay}
           showHeatmap={showHeatmap}
+          onToggleHeatmap={() => setShowHeatmap((s) => !s)}
         />
-
-        <RouteComparisonPanel
-          routes={data?.routes ?? []}
-          selectedRouteId={selectedRouteId}
-          onSelectRoute={setSelectedRouteId}
-          recommendation={data?.recommendation ?? null}
-          warnings={data?.warnings ?? []}
-        />
-      </main>
-
-      <ForecastTimeline
-        corridorHeatmap={data?.corridor_heatmap ?? null}
-        forecastHour={forecastHour}
-        onForecastHourChange={(h) => {
-          setIsPlaying(false);
-          setForecastHour(h);
-        }}
-        isPlaying={isPlaying}
-        onTogglePlay={() => setIsPlaying((p) => !p)}
-        weatherOverlay={weatherOverlay}
-        onWeatherOverlayChange={setWeatherOverlay}
-        showHeatmap={showHeatmap}
-        onToggleHeatmap={() => setShowHeatmap((s) => !s)}
-      />
+      </div>
     </div>
   );
 }

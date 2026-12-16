@@ -68,8 +68,11 @@ def aggregate_route_risk(
                 if seg_score > max_score:
                     max_score = seg_score
 
-    available_count = sum(1 for cp in checkpoints if cp.get("forecast_available"))
-    coverage = available_count / len(checkpoints)
+    if total_distance_miles > 0:
+        coverage = max(0.0, min(1.0, (total_distance_miles - miles_by_risk[UNKNOWN_RISK]) / total_distance_miles))
+    else:
+        available_count = sum(1 for cp in checkpoints if cp.get("forecast_available"))
+        coverage = available_count / len(checkpoints)
     avg_risk = (known_weighted_sum / known_miles) if known_miles > 0 else 0.0
     max_risk_label = RISK_LEVELS[max_score] if max_score >= 0 else UNKNOWN_RISK
     if has_unknown and max_score < 0:

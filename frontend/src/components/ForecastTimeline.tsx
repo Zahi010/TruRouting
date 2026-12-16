@@ -1,4 +1,4 @@
-import { Play, Pause, Layers } from "lucide-react";
+import { Play, Pause, Clock, Calendar } from "lucide-react";
 import type { CorridorHeatmap, WeatherOverlayMode } from "../types/routing";
 import { formatLocalTime } from "../utils/risk";
 
@@ -20,97 +20,79 @@ export function ForecastTimeline({
   onForecastHourChange,
   isPlaying,
   onTogglePlay,
-  weatherOverlay,
-  onWeatherOverlayChange,
-  showHeatmap,
-  onToggleHeatmap,
 }: ForecastTimelineProps) {
   const maxHours = corridorHeatmap?.hours ?? 48;
   const currentTs = corridorHeatmap?.timestamps[forecastHour];
+  const refTs = corridorHeatmap?.reference_time_utc;
   const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   return (
-    <footer className="border-t border-slate-800 bg-slate-950 px-4 py-3 flex flex-col lg:flex-row items-center justify-between gap-4 shrink-0">
-      <div className="flex items-center gap-3.5 w-full lg:flex-1 min-w-0">
+    <footer className="min-h-[112px] rounded-xl border border-[#263D57] bg-[#0D1B2D] px-5 py-3 flex flex-col lg:flex-row items-center justify-between gap-5 shrink-0">
+      {/* Left: Play/Pause + Heading */}
+      <div className="flex items-center gap-3.5 w-full lg:w-72 shrink-0">
         <button
           type="button"
           disabled={!corridorHeatmap}
           onClick={onTogglePlay}
-          className="w-9 h-9 rounded-md bg-slate-900 hover:bg-slate-800 disabled:opacity-40 border border-slate-700 flex items-center justify-center text-slate-200 cursor-pointer shrink-0"
+          className="w-12 h-12 rounded-xl bg-[#00A8F3] hover:bg-[#0095d9] disabled:bg-[#14263B] disabled:text-[#A3B5CB] text-white flex items-center justify-center shadow-lg transition-colors cursor-pointer shrink-0"
           title={isPlaying ? "Pause forecast animation" : "Play forecast animation"}
         >
-          {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+          {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
         </button>
-
-        <div className="flex-1 flex flex-col gap-1 min-w-0">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-slate-300 font-medium truncate">
-              Corridor Forecast Timeline (+{forecastHour}h)
-              <span className="hidden sm:inline text-slate-500 font-normal">
-                {" "}
-                · Preview only (does not alter arrival-time recommendation)
-              </span>
-            </span>
-            <span className="text-sky-300 font-semibold shrink-0">
-              {currentTs ? `${formatLocalTime(currentTs)} (${localTz})` : "Awaiting route"}
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h2 className="text-base font-bold text-[#F1F5F9]">Forecast Timeline</h2>
+            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#00A8F3]/15 text-[#00A8F3] border border-[#00A8F3]/40">
+              +{forecastHour}h
             </span>
           </div>
-          <input
-            type="range"
-            min={0}
-            max={maxHours}
-            value={forecastHour}
-            disabled={!corridorHeatmap}
-            onChange={(e) => onForecastHourChange(Number(e.target.value))}
-            aria-label="0 to 48 hour forecast slider"
-            className="w-full accent-sky-500 cursor-pointer disabled:opacity-40"
-          />
-          <div className="flex justify-between text-[11px] text-slate-500 px-0.5">
-            <span>0h</span>
-            <span>12h</span>
-            <span>24h</span>
-            <span>36h</span>
-            <span>48h</span>
-          </div>
+          <p className="text-xs text-[#A3B5CB] leading-snug mt-0.5">
+            Corridor preview only (does not alter route recommendation)
+          </p>
         </div>
       </div>
 
-      <div className="flex items-center gap-2.5 flex-wrap shrink-0">
-        <button
-          type="button"
-          onClick={onToggleHeatmap}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
-            showHeatmap
-              ? "bg-sky-600/20 text-sky-300 border-sky-500/40"
-              : "bg-slate-900 text-slate-400 border-slate-700"
-          }`}
-        >
-          <Layers className="w-3.5 h-3.5" />
-          Heatmap {showHeatmap ? "On" : "Off"}
-        </button>
+      {/* Middle: Large Horizontal Slider */}
+      <div className="w-full lg:flex-1 flex flex-col gap-1.5 min-w-0">
+        <input
+          type="range"
+          min={0}
+          max={maxHours}
+          value={forecastHour}
+          disabled={!corridorHeatmap}
+          onChange={(e) => onForecastHourChange(Number(e.target.value))}
+          aria-label="0 to 48 hour forecast slider"
+          className="w-full h-2.5 accent-[#00A8F3] cursor-pointer disabled:opacity-40"
+        />
+        <div className="flex justify-between text-xs font-medium text-[#A3B5CB] px-0.5">
+          <span>0h</span>
+          <span>12h</span>
+          <span>24h</span>
+          <span>36h</span>
+          <span>48h</span>
+        </div>
+      </div>
 
-        <div className="flex items-center bg-slate-900 border border-slate-800 rounded-md p-0.5">
-          {(
-            [
-              { id: "combined", label: "Risk" },
-              { id: "wind", label: "Wind" },
-              { id: "rain", label: "Rain" },
-              { id: "snow", label: "Snow" },
-            ] as const
-          ).map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => onWeatherOverlayChange(m.id)}
-              className={`px-3 py-1 text-xs rounded transition-colors cursor-pointer ${
-                weatherOverlay === m.id
-                  ? "bg-slate-700 text-white font-medium"
-                  : "text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              {m.label}
-            </button>
-          ))}
+      {/* Right: Forecast Time & Reference Time Blocks */}
+      <div className="flex items-center gap-3 w-full lg:w-auto justify-end shrink-0">
+        <div className="bg-[#14263B] border border-[#263D57] rounded-xl px-3.5 py-2 min-w-[175px]">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#A3B5CB]">
+            <Clock className="w-3.5 h-3.5 text-[#00A8F3]" />
+            Forecast Time ({localTz})
+          </div>
+          <div className="text-sm font-bold text-[#F1F5F9] mt-0.5">
+            {currentTs ? formatLocalTime(currentTs) : "Awaiting route"}
+          </div>
+        </div>
+
+        <div className="bg-[#14263B] border border-[#263D57] rounded-xl px-3.5 py-2 min-w-[175px]">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#A3B5CB]">
+            <Calendar className="w-3.5 h-3.5 text-emerald-400" />
+            Reference Time ({localTz})
+          </div>
+          <div className="text-sm font-bold text-[#F1F5F9] mt-0.5">
+            {refTs ? formatLocalTime(refTs) : "—"}
+          </div>
         </div>
       </div>
     </footer>

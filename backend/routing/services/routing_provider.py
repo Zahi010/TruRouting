@@ -31,8 +31,28 @@ def _extract_step_segments(route: dict[str, Any]) -> list[dict[str, float]]:
     return segments
 
 
+def _is_valid_alternative(candidate: dict[str, Any], primary: dict[str, Any]) -> bool:
+    """
+    Reject waypoint-generated fallback routes that introduce excessive detours
+    or dead-end U-turn backtracking.
+    """
+    p_dist = float(primary.get("distance", 0.0))
+    p_dur = float(primary.get("duration", 0.0))
+    c_dist = float(candidate.get("distance", 0.0))
+    c_dur = float(candidate.get("duration", 0.0))
+
+    if p_dist > 0 and c_dist > p_dist * 1.45:
+        return False
+    if p_dur > 0 and c_dur > p_dur * 1.60:
+        return False
+
+    for leg in candidate.get("legs", []):
+        for step in leg.get("steps", []):
+            maneuver = step.get("maneuver", {})
+            if maneuver.get("modifier") == "uturn":
+                return False
+    return True
 def _route_signature(route: dict[str, Any]) -> tuple[int, int]:
-    """Approximate signature to deduplicate identical routes."""
     return (
         round(float(route.get("distance", 0.0)) / 500.0),
         round(float(route.get("duration", 0.0)) / 60.0),
@@ -102,7 +122,7 @@ def fetch_routes(
                         if wp_data.get("code") == "Ok" and wp_data.get("routes"):
                             candidate = wp_data["routes"][0]
                             sig = _route_signature(candidate)
-                            if sig not in seen_sigs:
+                            if sig not in seen_sigs and _is_valid_alternative(candidate, raw_routes[0]):
                                 seen_sigs.add(sig)
                                 raw_routes.append(candidate)
                 except Exception:

@@ -17,14 +17,23 @@ interface ControlPanelProps {
   resetSignal: number;
 }
 
+function getDefaultDeparture() {
+  const d = new Date();
+  d.setHours(d.getHours() + 1, 0, 0, 0);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  const hours = String(d.getHours()).padStart(2, "0");
+  const mins = String(d.getMinutes()).padStart(2, "0");
+  return { date: `${year}-${month}-${day}`, time: `${hours}:${mins}` };
+}
+
 function getDefaultDate() {
-  return new Date().toISOString().slice(0, 10);
+  return getDefaultDeparture().date;
 }
 
 function getDefaultTime() {
-  const d = new Date();
-  d.setHours(d.getHours() + 1, 0, 0, 0);
-  return d.toTimeString().slice(0, 5);
+  return getDefaultDeparture().time;
 }
 
 export function ControlPanel({ onAnalyze, loading, error, resetSignal }: ControlPanelProps) {
@@ -138,11 +147,12 @@ export function ControlPanel({ onAnalyze, loading, error, resetSignal }: Control
   const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   return (
-    <aside className="w-full lg:w-[340px] bg-slate-950 border-r border-slate-800 p-4 flex flex-col gap-4 overflow-y-auto shrink-0">
-      <div>
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-          Trip Parameters
-        </h2>
+    <aside className="w-full lg:w-[340px] bg-[#0D1B2D] border border-[#263D57] rounded-xl p-4 flex flex-col gap-4 overflow-y-auto shrink-0">
+      <div className="flex items-center gap-2.5">
+        <div className="w-7 h-7 rounded-lg bg-[#00A8F3]/15 flex items-center justify-center text-[#00A8F3]">
+          <Navigation className="w-4 h-4" />
+        </div>
+        <h2 className="text-lg font-bold text-[#F1F5F9]">Trip Planning</h2>
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">

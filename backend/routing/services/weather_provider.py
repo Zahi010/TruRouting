@@ -145,8 +145,9 @@ def extract_weather_at_time(
     wind_mph = _val("wind_speed_10m")
     gust_mph = _val("wind_gusts_10m")
     rain_in_hr = _val("rain")
-    snow_cm = _val("snowfall")
-    snow_in_hr = round(snow_cm * CM_TO_INCHES, 3) if snow_cm is not None else None
+    # Open-Meteo returns snowfall in inches when precipitation_unit=inch
+    snow_raw = _val("snowfall")
+    snow_in_hr = round(snow_raw, 3) if snow_raw is not None else None
     temp_f = _val("temperature_2m")
     wmo_raw = _val("weather_code")
     wmo_code = int(wmo_raw) if wmo_raw is not None else None
